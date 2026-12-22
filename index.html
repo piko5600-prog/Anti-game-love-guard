@@ -20,11 +20,14 @@ h1{font-size:26px;text-align:center;letter-spacing:2px}
 details{font-size:12.5px;line-height:1.55}
 summary{font-weight:700;cursor:pointer;font-size:13.5px}
 .themes{display:flex;gap:4px}
-.theme{flex:1;text-align:center;font-size:11px;font-weight:700;border-radius:9px;padding:5px 1px;color:#33102b}
+.theme{flex:1;text-align:center;font-size:9.5px;letter-spacing:-1px;white-space:nowrap;overflow:hidden;font-weight:900;border-radius:9px;padding:5px 1px;border:2.5px solid;box-shadow:0 2px 6px rgba(0,0,0,.35);line-height:1.25}
 .num{display:flex;gap:6px;justify-content:center}
 .num button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font-size:17px;font-weight:800;cursor:pointer}
 .num button.sel{background:#ffd166;color:#5b2140;border-color:#ffd166}
 #scores{display:flex;gap:4px;flex-wrap:wrap}
+#gameThemes{display:flex;gap:3px}
+#gameThemes .theme{font-size:9px;padding:3px 0;border-width:2px}
+#themeBar .theme{font-size:10.5px;letter-spacing:-.5px;white-space:normal}
 .pchip{flex:1;min-width:52px;text-align:center;background:rgba(255,255,255,.14);border:2px solid transparent;border-radius:10px;padding:3px 1px;font-size:11.5px;cursor:pointer}
 .pchip.turn{border-color:#ffd166;background:rgba(255,209,102,.25)}
 .pchip b{display:block;font-size:16px}
@@ -32,13 +35,13 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 #piles{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden}
 .pile{display:flex;align-items:center;gap:4px;min-height:34px}
 .pile .who{font-size:11px;width:34px;flex:none;opacity:.95}
-.minicard{width:30px;height:40px;flex:none;border-radius:5px;border:1.5px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#33102b;background:#fff}
+.minicard{width:30px;height:40px;flex:none;border-radius:6px;border:2.5px solid;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:900;box-shadow:0 2px 5px rgba(0,0,0,.4)}
 .more{font-size:11px;opacity:.9}
 #msg{text-align:center;font-size:13.5px;font-weight:700;min-height:20px;line-height:1.4}
 #flipCard{flex:none;text-align:center}
-.bigcard{margin:0 auto;width:150px;min-height:96px;border-radius:14px;background:#fff;color:#33102b;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.bigcard .cid{font-size:11px;font-weight:800;opacity:.65}
-.bigcard .ct{font-size:13px;font-weight:700;line-height:1.45}
+.bigcard{margin:0 auto;width:156px;min-height:100px;border-radius:14px;background:#fff;color:#33102b;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.bigcard .cid{white-space:nowrap;font-size:11px;font-weight:900;background:rgba(20,4,32,.72);color:#fff;border-radius:999px;padding:2px 9px;letter-spacing:.5px}
+.bigcard .ct{font-size:13px;font-weight:800;line-height:1.45;background:rgba(255,255,255,.94);border-radius:10px;padding:5px 9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .bigcard.back{background:repeating-linear-gradient(45deg,#7b2d8b 0 10px,#93336b 10px 20px);color:#fff;font-size:30px}
 .modal{position:fixed;inset:0;background:rgba(20,4,32,.72);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
 .modal.on{display:flex}
@@ -48,7 +51,7 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 .opt{display:block;width:100%;text-align:left;border:2px solid #e3b7d4;background:#fff;border-radius:11px;padding:9px 10px;font-size:14px;margin:5px 0;cursor:pointer;color:#33102b}
 .opt.good{border-color:#2ea36b;background:#e2f7ec}
 .opt.bad{border-color:#d6455b;background:#fde8ec}
-.tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;color:#33102b}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:900;border:2px solid;vertical-align:2px}
 .toggle{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
 .toggle button{flex:1;min-width:70px;padding:8px 2px;border-radius:10px;border:2px solid #e3b7d4;background:#fff;font-size:13px;font-weight:700;cursor:pointer;color:#33102b}
 .toggle button.sel{background:#ffe3f0;border-color:#d63384}
@@ -71,9 +74,9 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
  <p class="sub">防暴宣導撲克牌遊戲｜身體自主・拒絕暴力・勇敢求助<br>安全環境・尊重與同意，2–6 人・約 15–20 分鐘</p>
  <div class="themes" id="themeBar"></div>
  <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:0">
-  <div class="bigcard" style="width:96px;min-height:104px;transform:rotate(-8deg);border:4px solid #ff8fb5"><span class="cid">B01・身體自主權</span><span class="ct">我的身體<br>我做主</span></div>
-  <div class="bigcard" style="width:96px;min-height:104px;border:4px solid #3ecf8e;z-index:1"><span class="cid">X01・特殊反應</span><span class="ct" style="font-size:26px">113</span><span class="cid">保護專線</span></div>
-  <div class="bigcard" style="width:96px;min-height:104px;transform:rotate(8deg);border:4px solid #b18cff"><span class="cid">B49・尊重與同意</span><span class="ct">尊重界線<br>傾聽意願</span></div>
+  <div class="bigcard" style="width:96px;min-height:104px;transform:rotate(-8deg);background:linear-gradient(150deg,#ff5ca8,#ff2f92);border:4px solid #a3004f"><span class="cid">B01・身體自主權</span><span class="ct">我的身體<br>我做主</span></div>
+  <div class="bigcard" style="width:96px;min-height:104px;background:linear-gradient(150deg,#ff7a3c,#ff3b1f);border:4px solid #8f1400;z-index:1"><span class="cid">X01・特殊反應</span><span class="ct" style="font-size:26px">113</span><span class="cid">保護專線</span></div>
+  <div class="bigcard" style="width:96px;min-height:104px;transform:rotate(8deg);background:linear-gradient(150deg,#b45cff,#8a2be2);border:4px solid #4c0080"><span class="cid">B49・尊重與同意</span><span class="ct">尊重界線<br>傾聽意願</span></div>
  </div>
  <div class="card">
   <p style="font-size:13px;font-weight:800;text-align:center;margin-bottom:4px">玩家人數與角色（真人／AI，至少 1 位真人）</p>
@@ -91,6 +94,7 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 
 <section id="game" class="screen">
  <div id="scores"></div>
+ <div id="gameThemes"></div>
  <div id="piles"></div>
  <div id="flipCard"></div>
  <div id="msg"></div>
@@ -153,7 +157,28 @@ function aiPick(opts,diff){
 function aiAnswerOpt(opts,diff,fn){
  aiLater(()=>{const j=aiPick(opts,diff);const el=document.querySelectorAll(".opt")[j];if(el&&!el.disabled)fn(j,el);},700+Math.random()*600);
 }
-$("themeBar").innerHTML=DATA.themes.map(t=>`<div class="theme" style="background:${t.hex}">${t.name}</div>`).join("");
+const PALETTE=[
+ {hex:"#ff2f92",hi:"#ff5ca8",dark:"#a3004f",ink:"#fff"},
+ {hex:"#0077ff",hi:"#3395ff",dark:"#003f9e",ink:"#fff"},
+ {hex:"#00b84d",hi:"#2ee06f",dark:"#00662b",ink:"#fff"},
+ {hex:"#ffb800",hi:"#ffd23c",dark:"#8a5c00",ink:"#3a2600"},
+ {hex:"#8a2be2",hi:"#b45cff",dark:"#4c0080",ink:"#fff"}];
+const TYPE_STYLE={
+ S:{hex:"#ff6a00",hi:"#ff9435",dark:"#9a3d00",ink:"#fff",label:"S・情境挑戰"},
+ A:{hex:"#00a37a",hi:"#1fc79b",dark:"#005c45",ink:"#fff",label:"A・安全行動"},
+ X:{hex:"#ff3b1f",hi:"#ff7a3c",dark:"#8f1400",ink:"#fff",label:"X・特殊反應"}};
+function cardStyle(c){const st=c.type=="B"?PALETTE[c.theme]:TYPE_STYLE[c.type];
+ return `background:linear-gradient(150deg,${st.hi},${st.hex});border:4px solid ${st.dark}`;}
+function miniStyle(c){const st=c.type=="B"?PALETTE[c.theme]:TYPE_STYLE[c.type];
+ return `background:linear-gradient(160deg,${st.hi},${st.hex});border-color:${st.dark};color:${st.ink}`;}
+function tagHtml(c){const st=c.type=="B"?PALETTE[c.theme]:TYPE_STYLE[c.type];
+ const label=c.type=="B"?DATA.themes[c.theme].color+"・"+DATA.themes[c.theme].name:TYPE_STYLE[c.type].label;
+ return `<span class="tag" style="background:${st.hex};border-color:${st.dark};color:${st.ink}">${label}</span>`;}
+const legendHtml=DATA.themes.map((t,i)=>{const st=PALETTE[i];return `<div class="theme" style="background:linear-gradient(160deg,${st.hi},${st.hex});border-color:${st.dark};color:${st.ink}">● ${t.color}<br>${t.name.replace("權","").replace("與","")}</div>`;}).join("")
+ +Object.values(TYPE_STYLE).map(st=>`<div class="theme" style="background:linear-gradient(160deg,${st.hi},${st.hex});border-color:${st.dark};color:${st.ink}">● ${st.label.split("・")[0]}<br>${st.label.split("・")[1]}</div>`).join("");
+$("themeBar").innerHTML=legendHtml;
+$("gameThemes").innerHTML=DATA.themes.map((t,i)=>{const st=PALETTE[i];return `<div class="theme" style="background:${st.hex};border-color:${st.dark};color:${st.ink}">●${t.name.replace("權","").replace("與","")}</div>`;}).join("")
+ +[["S情境",TYPE_STYLE.S],["A行動",TYPE_STYLE.A],["X特殊",TYPE_STYLE.X]].map(([lb,st])=>`<div class="theme" style="background:${st.hex};border-color:${st.dark};color:${st.ink}">●${lb}</div>`).join("");
 $("numPick").innerHTML=[2,3,4,5,6].map(n=>`<button data-n="${n}" class="${n==4?'sel':''}" onclick="pickN(${n},this)">${n}人</button>`).join("");
 function pickN(n,el){nPlayers=n;document.querySelectorAll("#numPick button").forEach(b=>b.classList.toggle("sel",+b.dataset.n==n));renderSetup();}
 renderSetup();
@@ -167,12 +192,12 @@ function startGame(){
  msg(`${G.players[0].name} 先翻牌！留意同主題三張 B 卡觸發搶答。`);render();
 }
 function msg(t){$("msg").textContent=t;}
-function cardColor(c){return c.type=="B"?DATA.themes[c.theme].hex:c.type=="S"?"#ff9f43":c.type=="A"?"#3ecf8e":"#ff6b4a";}
+function cardColor(c){return c.type=="B"?PALETTE[c.theme].hex:TYPE_STYLE[c.type].hex;}
 function render(){
  $("scores").innerHTML=G.players.map((p,i)=>`<div class="pchip ${p.ai?'ai':''} ${i==G.turn&&G.phase=='flip'?'turn':''}" onclick="slap(${i})"><span>${p.name}・剩${p.deck.length}</span><b>${p.score}分</b><span class="slap">${p.ai?DIFF[p.diff].name+"AI":"🖐 拍標記"}</span></div>`).join("");
- $("piles").innerHTML=G.players.map((p,i)=>`<div class="pile"><span class="who">${p.name}</span>${p.pile.slice(-8).map(c=>`<div class="minicard" style="background:${cardColor(c)}">${c.id}</div>`).join("")}${p.pile.length>8?`<span class="more">…共${p.pile.length}張</span>`:""}${p.pile.length==0?'<span class="more">（尚無正面牌）</span>':""}</div>`).join("");
+ $("piles").innerHTML=G.players.map((p,i)=>`<div class="pile"><span class="who">${p.name}</span>${p.pile.slice(-8).map(c=>`<div class="minicard" style="${miniStyle(c)}">${c.id}</div>`).join("")}${p.pile.length>8?`<span class="more">…共${p.pile.length}張</span>`:""}${p.pile.length==0?'<span class="more">（尚無正面牌）</span>':""}</div>`).join("");
  const c=G.last;
- $("flipCard").innerHTML=c?`<div class="bigcard" style="border:4px solid ${cardColor(c)}"><span class="cid">${c.id}${c.type=="B"?"・"+DATA.themes[c.theme].name:""}</span><span class="ct">${c.text||c.title||""}</span></div>`
+ $("flipCard").innerHTML=c?`<div class="bigcard" style="${cardStyle(c)}"><span class="cid">${c.id}${c.type=="B"?"・"+DATA.themes[c.theme].name:"・"+TYPE_STYLE[c.type].label.split("・")[1]}</span><span class="ct">${c.text||c.title||""}</span></div>`
    :`<div class="bigcard back">🛡️</div>`;
  const cur=G.players[G.turn];
  $("flipBtn").disabled=G.phase!="flip"||cur.ai;
@@ -251,7 +276,7 @@ function collectTrigger(){G.trigger.cards.forEach(({c,pi})=>{const pile=G.player
 function scenarioCard(c){
  G.phase="event";
  const opts=shuffle(c.opts.map((t,j)=>({t,ok:j==0?1:0})));
- showSheet(`<h2>🟠 ${c.id} 情境挑戰（${G.players[G.turn].name} 回答）</h2><p>${c.q}</p>
+ showSheet(`<h2>${tagHtml(c)} ${c.id}（${G.players[G.turn].name} 回答）</h2><p>${c.q}</p>
  ${opts.map((o,j)=>`<button class="opt" onclick="answerS(${j},this)" data-ok="${o.ok}">${o.t}</button>`).join("")}`);
  G.cur={c,opts};
  const tp=G.players[G.turn];
@@ -266,7 +291,7 @@ function answerS(j,el){
 }
 function actionCard(c){
  G.phase="event";
- showSheet(`<h2>🟢 ${c.id} 安全行動：${c.title}</h2><p>${G.players[G.turn].name} 完成任務：${c.task}</p>
+ showSheet(`<h2>${tagHtml(c)} ${c.id}：${c.title}</h2><p>${G.players[G.turn].name} 完成任務：${c.task}</p>
  <p>可選擇跳過或請主持人代為說明，不強迫揭露個人經驗。</p>
  <div class="row"><button class="btn" onclick="doneA(1)">完成 ＋1分</button><button class="btn btn2" style="color:#5b2140" onclick="doneA(0)">未完成 0分</button></div>`);
  const tp=G.players[G.turn];
@@ -278,12 +303,12 @@ function doneA(ok){document.querySelectorAll('#sheet button').forEach(b=>b.disab
 function xCard(c){
  G.phase="event";const flipper=G.turn;
  if(c.id=="X04"){
-   showSheet(`<h2>🔴 ${c.id} 雙人合作</h2><p>${c.task}</p><p>${G.players[flipper].name} 指定一位合作玩家：</p>
+   showSheet(`<h2>${tagHtml(c)} ${c.id} 雙人合作</h2><p>${c.task}</p><p>${G.players[flipper].name} 指定一位合作玩家：</p>
    <div class="toggle">${G.players.map((p,i)=>i==flipper?"":`<button onclick="x04(${i})">${p.name}</button>`).join("")}</div>`);
    if(G.players[flipper].ai)aiLater(()=>{const others=G.players.map((p,i)=>i).filter(i=>i!=flipper);x04(others[Math.floor(Math.random()*others.length)]);},1000);
    return;
  }
- showSheet(`<h2>🔴 ${c.id} ${c.title}</h2><p>${c.task}</p><p>完成／正確的玩家點選自己（可多位各得 1 分）：</p>
+ showSheet(`<h2>${tagHtml(c)} ${c.id} ${c.title}</h2><p>${c.task}</p><p>完成／正確的玩家點選自己（可多位各得 1 分）：</p>
  <div class="toggle" id="xTog">${G.players.map((p,i)=>`<button data-i="${i}" onclick="this.classList.toggle('sel')">${p.name}</button>`).join("")}</div>
  <button class="btn" onclick="doneX('${c.id}')">確認計分</button>`);
  G.cur={c};
@@ -298,7 +323,7 @@ function x04(partner){
  const q=DATA.xq[Math.floor(Math.random()*DATA.xq.length)];
  const opts=shuffle(q.opts.map((t,j)=>({t,ok:j==0?1:0})));
  G.cur={q,opts,partner};
- showSheet(`<h2>🔴 X04 雙人合作</h2><p>${G.players[G.turn].name} ＋ ${G.players[partner].name} 共同回答：${q.q}</p>
+ showSheet(`<h2>${tagHtml({type:"X"})} X04 雙人合作</h2><p>${G.players[G.turn].name} ＋ ${G.players[partner].name} 共同回答：${q.q}</p>
  ${opts.map((o,j)=>`<button class="opt" onclick="answerX04(${j},this)" data-ok="${o.ok}">${o.t}</button>`).join("")}`);
  const tp=G.players[G.turn];
  if(tp.ai)aiAnswerOpt(opts,tp.diff,(j,el)=>answerX04(j,el));
