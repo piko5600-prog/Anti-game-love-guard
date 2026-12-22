@@ -54,6 +54,15 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 .toggle button.sel{background:#ffe3f0;border-color:#d63384}
 .rank{font-size:15px;line-height:1.9;text-align:center}
 .small{font-size:11.5px;opacity:.9;text-align:center;line-height:1.5}
+.srow{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:12.5px}
+.srow .nm{width:64px;font-weight:800;flex:none}
+.srow button{flex:1;padding:5px 2px;border-radius:8px;border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}
+.srow button.sel{background:#ffd166;color:#5b2140;border-color:#ffd166}
+.srow select{flex:1.2;padding:5px 2px;border-radius:8px;border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.9);color:#5b2140;font-size:12.5px;font-weight:700}
+.pchip.ai{opacity:.92}.pchip .who2{font-size:10px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.thinking{animation:pulse .8s infinite}
+.row .btn{padding:9px 2px;font-size:13px}
 @media(max-height:760px){h1{font-size:22px}.bigcard{min-height:78px;width:132px}.btn{padding:9px}}
 </style></head><body><div id="app">
 
@@ -62,13 +71,14 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
  <p class="sub">防暴宣導撲克牌遊戲｜身體自主・拒絕暴力・勇敢求助<br>安全環境・尊重與同意，2–6 人・約 15–20 分鐘</p>
  <div class="themes" id="themeBar"></div>
  <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:0">
-  <div class="bigcard" style="width:104px;min-height:140px;transform:rotate(-8deg);border:4px solid #ff8fb5"><span class="cid">B01・身體自主權</span><span class="ct">我的身體<br>我做主</span></div>
-  <div class="bigcard" style="width:104px;min-height:140px;border:4px solid #3ecf8e;z-index:1"><span class="cid">X01・特殊反應</span><span class="ct" style="font-size:26px">113</span><span class="cid">保護專線</span></div>
-  <div class="bigcard" style="width:104px;min-height:140px;transform:rotate(8deg);border:4px solid #b18cff"><span class="cid">B49・尊重與同意</span><span class="ct">尊重界線<br>傾聽意願</span></div>
+  <div class="bigcard" style="width:96px;min-height:104px;transform:rotate(-8deg);border:4px solid #ff8fb5"><span class="cid">B01・身體自主權</span><span class="ct">我的身體<br>我做主</span></div>
+  <div class="bigcard" style="width:96px;min-height:104px;border:4px solid #3ecf8e;z-index:1"><span class="cid">X01・特殊反應</span><span class="ct" style="font-size:26px">113</span><span class="cid">保護專線</span></div>
+  <div class="bigcard" style="width:96px;min-height:104px;transform:rotate(8deg);border:4px solid #b18cff"><span class="cid">B49・尊重與同意</span><span class="ct">尊重界線<br>傾聽意願</span></div>
  </div>
  <div class="card">
-  <p style="font-size:13px;font-weight:800;text-align:center;margin-bottom:6px">選擇玩家人數（輪流翻牌・同機同樂）</p>
+  <p style="font-size:13px;font-weight:800;text-align:center;margin-bottom:4px">玩家人數與角色（真人／AI，至少 1 位真人）</p>
   <div class="num" id="numPick"></div>
+  <div id="setupList"></div>
  </div>
  <button class="btn" onclick="startGame()">開始遊戲 ▶</button>
  <div class="card"><details><summary>📖 怎麼玩（設計書規則）</summary>
@@ -85,7 +95,9 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
  <div id="flipCard"></div>
  <div id="msg"></div>
  <button class="btn" id="flipBtn" onclick="flip()">翻牌</button>
- <div class="row"><button class="btn btn2" onclick="if(confirm('結束本局回到主畫面？'))location.reload()">結束本局</button>
+ <div class="row"><button class="btn btn2" onclick="if(confirm('結束本局回到主畫面？'))location.reload()">結束</button>
+ <button class="btn btn2" id="pauseBtn" onclick="togglePause()">⏸ 暫停</button>
+ <button class="btn btn2" id="speedBtn" onclick="toggleSpeed()">⏩ 速度×1</button>
  <button class="btn btn2" id="timerBtn">⏱ 00:00</button></div>
 </section>
 
@@ -106,31 +118,72 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 const DATA={"themes": [{"name": "身體自主權", "color": "粉", "hex": "#ff8fb5", "wrong": ["長輩要抱抱就一定要接受，不能拒絕。", "不舒服的碰觸忍一忍就好，不要說出來。", "別人偷拍我沒關係，反正只是照片。"]}, {"name": "拒絕暴力", "color": "藍", "hex": "#5aa7ff", "wrong": ["被打是因為我不乖，應該檢討自己。", "生氣就可以摔東西發洩。", "看到同學被欺負，裝作沒看到最安全。"]}, {"name": "勇敢求助", "color": "綠", "hex": "#3ecf8e", "wrong": ["求助是丟臉的事，要自己忍耐。", "告訴大人就是背叛朋友，絕對不行。", "危險的時候先躲起來，什麼都不要說。"]}, {"name": "安全環境", "color": "黃", "hex": "#ffc94d", "wrong": ["網路朋友約見面，瞞著家人去沒關係。", "把密碼給好朋友保管最安全。", "陌生人給禮物，收下不用告訴大人。"]}, {"name": "尊重與同意", "color": "紫", "hex": "#b18cff", "wrong": ["對方沒說不要，就是同意。", "答應過就不能反悔，一定要做到。", "用禮物交換對方答應，是很好的方法。"]}], "cards": [{"id": "B01", "type": "B", "theme": 0, "text": "我的身體我做主，別人碰觸前要先得到我的同意。"}, {"id": "B02", "type": "B", "theme": 0, "text": "泳衣遮住的地方是隱私部位，不可以隨便讓人看或碰。"}, {"id": "B03", "type": "B", "theme": 0, "text": "不舒服的碰觸可以說「不要」，不用覺得不好意思。"}, {"id": "B04", "type": "B", "theme": 0, "text": "醫生檢查身體時，可以請信任的大人在旁邊陪。"}, {"id": "B05", "type": "B", "theme": 0, "text": "換衣服、洗澡時，別人應該敲門並尊重隱私。"}, {"id": "B06", "type": "B", "theme": 0, "text": "就算對方是認識的人，也不能強迫我擁抱或親吻。"}, {"id": "B07", "type": "B", "theme": 0, "text": "我的照片要不要公開，要先經過我的同意。"}, {"id": "B08", "type": "B", "theme": 0, "text": "身體界線被侵犯時，要告訴信任的大人，不是我的錯。"}, {"id": "B09", "type": "B", "theme": 0, "text": "說「不」之後，對方應該立刻停止。"}, {"id": "B10", "type": "B", "theme": 0, "text": "每個人都有拒絕不舒服要求的權利。"}, {"id": "B11", "type": "B", "theme": 0, "text": "秘密如果是讓人害怕、不舒服的，就要說出來求助。"}, {"id": "B12", "type": "B", "theme": 0, "text": "尊重別人的身體界線，也是保護自己。"}, {"id": "B13", "type": "B", "theme": 1, "text": "打人、推人、丟東西都是暴力，不可以。"}, {"id": "B14", "type": "B", "theme": 1, "text": "罵人、嘲笑、威脅也是暴力的一種。"}, {"id": "B15", "type": "B", "theme": 1, "text": "生氣時可以深呼吸、離開現場，不動手。"}, {"id": "B16", "type": "B", "theme": 1, "text": "被欺負時可以大聲說停，並找大人幫忙。"}, {"id": "B17", "type": "B", "theme": 1, "text": "看到別人被欺負，可以告訴老師或大人。"}, {"id": "B18", "type": "B", "theme": 1, "text": "暴力不是解決問題的方法，溝通才是。"}, {"id": "B19", "type": "B", "theme": 1, "text": "不合理的命令或威脅，可以拒絕。"}, {"id": "B20", "type": "B", "theme": 1, "text": "被打不是我的錯，錯的是動手的人。"}, {"id": "B21", "type": "B", "theme": 1, "text": "冷暴力、故意孤立別人，也會造成傷害。"}, {"id": "B22", "type": "B", "theme": 1, "text": "遇到危險先離開到安全的地方。"}, {"id": "B23", "type": "B", "theme": 1, "text": "朋友叫我一起欺負別人，我可以說不。"}, {"id": "B24", "type": "B", "theme": 1, "text": "拒絕暴力，從不動手、不罵人開始。"}, {"id": "B25", "type": "B", "theme": 2, "text": "遇到困難可以找信任的大人幫忙。"}, {"id": "B26", "type": "B", "theme": 2, "text": "113保護專線可以提供保護諮詢與求助。"}, {"id": "B27", "type": "B", "theme": 2, "text": "立即危險時撥打110找警察幫忙。"}, {"id": "B28", "type": "B", "theme": 2, "text": "求助不是告狀，是保護自己。"}, {"id": "B29", "type": "B", "theme": 2, "text": "可以找老師、家人、輔導老師說出困擾。"}, {"id": "B30", "type": "B", "theme": 2, "text": "一次求助沒被聽見，可以再找另一位大人。"}, {"id": "B31", "type": "B", "theme": 2, "text": "把事情的經過簡單記下來，有助於求助。"}, {"id": "B32", "type": "B", "theme": 2, "text": "朋友有危險時，也可以幫他告訴大人。"}, {"id": "B33", "type": "B", "theme": 2, "text": "不需要獨自承擔害怕的事情。"}, {"id": "B34", "type": "B", "theme": 2, "text": "求助時可以請信任的人陪我一起說。"}, {"id": "B35", "type": "B", "theme": 2, "text": "社區、學校都有可以求助的資源。"}, {"id": "B36", "type": "B", "theme": 2, "text": "勇敢說出來，是保護自己的第一步。"}, {"id": "B37", "type": "B", "theme": 3, "text": "網路上不分享住址、學校和行蹤。"}, {"id": "B38", "type": "B", "theme": 3, "text": "陌生人傳訊息要提高警覺，不單獨見面。"}, {"id": "B39", "type": "B", "theme": 3, "text": "密碼不要告訴別人，包括朋友。"}, {"id": "B40", "type": "B", "theme": 3, "text": "收到讓人不舒服的圖片或訊息，可以封鎖並告訴大人。"}, {"id": "B41", "type": "B", "theme": 3, "text": "放學走明亮、人多的路比較安全。"}, {"id": "B42", "type": "B", "theme": 3, "text": "不接受陌生人的食物、禮物或搭便車。"}, {"id": "B43", "type": "B", "theme": 3, "text": "在網路上被威脅，可以截圖保存並求助。"}, {"id": "B44", "type": "B", "theme": 3, "text": "玩遊戲不透露個人資料。"}, {"id": "B45", "type": "B", "theme": 3, "text": "去朋友家先告訴家人去哪裡、何時回來。"}, {"id": "B46", "type": "B", "theme": 3, "text": "感覺不對勁時，相信自己的直覺先離開。"}, {"id": "B47", "type": "B", "theme": 3, "text": "公共場所遇到騷擾，可以大聲求助。"}, {"id": "B48", "type": "B", "theme": 3, "text": "安全的地方和可信任的人，要先記下來。"}, {"id": "B49", "type": "B", "theme": 4, "text": "同意必須是自願、清楚的表示。"}, {"id": "B50", "type": "B", "theme": 4, "text": "沉默或害怕的答應，不是真正的同意。"}, {"id": "B51", "type": "B", "theme": 4, "text": "同意之後也可以改變主意說不要。"}, {"id": "B52", "type": "B", "theme": 4, "text": "尊重別人的「不」，立刻停止。"}, {"id": "B53", "type": "B", "theme": 4, "text": "借東西、碰觸、拍照都要先問過對方。"}, {"id": "B54", "type": "B", "theme": 4, "text": "每個人感受不同，要傾聽別人的想法。"}, {"id": "B55", "type": "B", "theme": 4, "text": "開玩笑讓人不舒服，就應該道歉並停止。"}, {"id": "B56", "type": "B", "theme": 4, "text": "同意不能用威脅、交換或施壓取得。"}, {"id": "B57", "type": "B", "theme": 4, "text": "尊重界線，關係才會健康。"}, {"id": "B58", "type": "B", "theme": 4, "text": "不強迫別人做不願意的事。"}, {"id": "B59", "type": "B", "theme": 4, "text": "說話前想一想，會不會傷害別人。"}, {"id": "B60", "type": "B", "theme": 4, "text": "平等溝通，不用命令或控制別人。"}, {"id": "S01", "type": "S", "q": "同學一直傳訊息要你拍私密照片，說不拍就不是朋友，你該怎麼做？", "opts": ["拒絕、封鎖並告訴信任的大人", "拍一張就好，不要惹他生氣", "傳給他但叫他不要外流"], "exp": "拒絕並求助，私密影像一旦外流很難收回，威脅你的人不對。"}, {"id": "S02", "type": "S", "q": "放學路上陌生人說要載你回家，還給你糖果，你該怎麼做？", "opts": ["不上車，走到人多明亮處求助", "上車但記下車牌", "收下糖果跟他走一段"], "exp": "不搭陌生人的車，往人多處移動並求助。"}, {"id": "S03", "type": "S", "q": "朋友被高年級同學推打，你在旁邊看到，你該怎麼做？", "opts": ["立刻告訴老師或附近大人", "跟著一起笑", "假裝沒看到快走"], "exp": "告訴大人是保護朋友，不是告狀。"}, {"id": "S04", "type": "S", "q": "家人吵架摔東西，你覺得很害怕，你該怎麼做？", "opts": ["到安全房間或鄰居家，必要時撥113/110", "衝過去擋在中間", "躲起來什麼都不說"], "exp": "先確保自己安全，立即危險撥110，保護諮詢撥113。"}, {"id": "S05", "type": "S", "q": "網友說很喜歡你，要你保密不要告訴任何人，你該怎麼做？", "opts": ["提高警覺，告訴信任的大人", "答應保密，繼續聊天", "把學校和住址告訴他"], "exp": "要求保密是警訊，要告訴信任的大人。"}, {"id": "S06", "type": "S", "q": "有人摸你讓你不舒服，還說這是秘密，你該怎麼做？", "opts": ["大聲說不要，離開並告訴大人", "忍耐，因為是秘密", "下次躲開就好"], "exp": "不舒服的碰觸可以拒絕，讓人害怕的秘密要說出來。"}, {"id": "S07", "type": "S", "q": "同學起鬨要你去欺負轉學生，你該怎麼做？", "opts": ["拒絕並離開，必要時告訴老師", "跟著做，不然會被排擠", "在旁邊看就好"], "exp": "拒絕參與霸凌，保護別人也保護自己。"}, {"id": "S08", "type": "S", "q": "你收到威脅訊息說要公開你的照片，你該怎麼做？", "opts": ["截圖保存，封鎖並告訴大人求助", "照他的話做，他就不會公開", "刪掉訊息當沒事"], "exp": "保存證據、封鎖、求助，不要照威脅做。"}, {"id": "S09", "type": "S", "q": "親戚聚會時長輩要親你，你不喜歡，你該怎麼做？", "opts": ["禮貌說不要，改用揮手打招呼", "忍耐一下就好", "哭鬧推開他"], "exp": "身體自主，可以禮貌拒絕不舒服的碰觸。"}, {"id": "S10", "type": "S", "q": "朋友說他被打，拜託你不要告訴任何人，你該怎麼做？", "opts": ["陪他告訴信任的大人或撥113", "答應保密，什麼都不做", "叫他忍耐不要惹事"], "exp": "安全比保密重要，陪朋友求助。"}, {"id": "A01", "type": "A", "title": "拒絕練習", "task": "大聲說出：「我不喜歡這樣，請停止！」"}, {"id": "A02", "type": "A", "title": "離開練習", "task": "演出發現不安全時，轉身走到安全位置的動作。"}, {"id": "A03", "type": "A", "title": "保存證據", "task": "說出遇到網路威脅時，要保存哪些資訊（截圖、帳號、時間）。"}, {"id": "A04", "type": "A", "title": "告訴大人", "task": "說出兩位可以信任、能求助的大人。"}, {"id": "A05", "type": "A", "title": "尋求支持", "task": "演出打電話求助時，簡單說出發生什麼事、自己在哪裡。"}, {"id": "A06", "type": "A", "title": "支持朋友", "task": "對朋友說一句支持的話，例如：「這不是你的錯，我陪你找大人。」"}, {"id": "X01", "type": "X", "title": "113 保護專線", "task": "所有玩家說出113可提供保護諮詢／相關求助的適用情境。", "exp": "113是保護專線：遭受暴力、兒少保護、性侵害或需要保護諮詢時可撥打。"}, {"id": "X02", "type": "X", "title": "110 緊急求助", "task": "所有玩家說出需要立即緊急協助、可撥打110的情境。", "exp": "110用於需要警方立即處理的緊急危險：正在被打、被跟蹤、有人闖入等。"}, {"id": "X03", "type": "X", "title": "停止手勢", "task": "所有玩家做停止手勢，並說出界線句，例如「我不喜歡這樣，請停止」。", "exp": "停止手勢在空中示範即可，不需要碰觸任何人。"}, {"id": "X04", "type": "X", "title": "雙人合作", "task": "翻牌者指定另一位玩家，共同回答主持人提出的安全問題。", "exp": "合作答對，兩人各得1分。"}], "xq": [{"q": "遇到不舒服的碰觸，第一步可以怎麼做？", "opts": ["大聲說不要並離開", "忍耐不要說", "道歉說是自己的錯"], "exp": "拒絕、離開、求助。"}, {"q": "哪個電話是保護諮詢專線？", "opts": ["113", "119", "165"], "exp": "113保護專線；110緊急危險；165反詐騙。"}, {"q": "網路上有人威脅你，正確做法是？", "opts": ["截圖保存、封鎖、告訴大人", "照他的話做", "刪掉當沒事"], "exp": "保存證據並求助。"}]};
 const $=id=>document.getElementById(id);
 let nPlayers=4,G=null,timer=null,sec=0;
+const DIFF=[{name:"簡單",react:[1800,3000],acc:.45},{name:"普通",react:[1000,1800],acc:.7},{name:"聰明",react:[450,900],acc:.9}];
+let setup=Array.from({length:6},(_,i)=>({ai:i>0,diff:1}));
+let aiSpeedVal=1,aiPaused=false;
+function renderSetup(){
+ $("setupList").innerHTML=Array.from({length:nPlayers},(_,i)=>{const st=setup[i];
+  return `<div class="srow"><span class="nm">${st.ai?"🤖":"🧑"} 玩家${i+1}</span>
+  <button class="${st.ai?"":"sel"}" onclick="setRole(${i},0)">🧑 真人</button>
+  <button class="${st.ai?"sel":""}" onclick="setRole(${i},1)">🤖 AI</button>
+  ${st.ai?`<select onchange="setup[${i}].diff=+this.value">${DIFF.map((d,j)=>`<option value="${j}" ${st.diff==j?"selected":""}>${d.name}</option>`).join("")}</select>`:`<span style="flex:1.2;text-align:center;opacity:.75">同機操作</span>`}
+  </div>`;}).join("");
+}
+function setRole(i,ai){
+ if(ai&&setup.slice(0,nPlayers).filter((x,j)=>j!=i&&!x.ai).length==0){alert("至少要保留 1 位真人玩家！");return;}
+ setup[i].ai=!!ai;renderSetup();
+}
+function togglePause(){aiPaused=!aiPaused;$("pauseBtn").textContent=aiPaused?"▶ 繼續":"⏸ 暫停";}
+function toggleSpeed(){aiSpeedVal=aiSpeedVal>=4?1:aiSpeedVal*2;$("speedBtn").textContent="⏩ 速度×"+aiSpeedVal;}
+function aiLater(fn,ms){
+ const gen=G?G.gen:0;let remain=ms;
+ const step=()=>{if(!G||G.gen!==gen)return;
+   if(aiPaused){setTimeout(step,200);return;}
+   remain-=100*aiSpeedVal;
+   if(remain<=0){fn();return;}
+   setTimeout(step,100);};
+ setTimeout(step,100);
+}
+function aiPick(opts,diff){
+ const okIdx=opts.findIndex(o=>o.ok);
+ if(Math.random()<DIFF[diff].acc)return okIdx;
+ const wrong=opts.map((o,j)=>j).filter(j=>j!=okIdx);
+ return wrong[Math.floor(Math.random()*wrong.length)];
+}
+function aiAnswerOpt(opts,diff,fn){
+ aiLater(()=>{const j=aiPick(opts,diff);const el=document.querySelectorAll(".opt")[j];if(el&&!el.disabled)fn(j,el);},700+Math.random()*600);
+}
 $("themeBar").innerHTML=DATA.themes.map(t=>`<div class="theme" style="background:${t.hex}">${t.name}</div>`).join("");
 $("numPick").innerHTML=[2,3,4,5,6].map(n=>`<button data-n="${n}" class="${n==4?'sel':''}" onclick="pickN(${n},this)">${n}人</button>`).join("");
-function pickN(n,el){nPlayers=n;document.querySelectorAll("#numPick button").forEach(b=>b.classList.toggle("sel",+b.dataset.n==n));}
+function pickN(n,el){nPlayers=n;document.querySelectorAll("#numPick button").forEach(b=>b.classList.toggle("sel",+b.dataset.n==n));renderSetup();}
+renderSetup();
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function startGame(){
  const deck=shuffle(DATA.cards),per=Math.floor(80/nPlayers);
- G={players:Array.from({length:nPlayers},(_,i)=>({name:"玩家"+(i+1),score:0,deck:deck.slice(i*per,(i+1)*per),pile:[]})),turn:0,phase:"flip",trigger:null,last:null};
+ G={players:Array.from({length:nPlayers},(_,i)=>({name:setup[i].ai?`🤖AI${i+1}`:`🧑玩家${i+1}`,ai:setup[i].ai,diff:setup[i].diff,score:0,deck:deck.slice(i*per,(i+1)*per),pile:[]})),turn:0,phase:"flip",trigger:null,last:null,gen:(G?G.gen+1:1),aiFlipPending:false,slapToken:0};
+ aiPaused=false;$("pauseBtn").textContent="⏸ 暫停";
  $("home").classList.remove("on");$("game").classList.add("on");
  sec=0;clearInterval(timer);timer=setInterval(()=>{sec++;$("timerBtn").textContent="⏱ "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");},1000);
- msg("玩家1 先翻牌！留意同主題三張 B 卡觸發搶答。");render();
+ msg(`${G.players[0].name} 先翻牌！留意同主題三張 B 卡觸發搶答。`);render();
 }
 function msg(t){$("msg").textContent=t;}
 function cardColor(c){return c.type=="B"?DATA.themes[c.theme].hex:c.type=="S"?"#ff9f43":c.type=="A"?"#3ecf8e":"#ff6b4a";}
 function render(){
- $("scores").innerHTML=G.players.map((p,i)=>`<div class="pchip ${i==G.turn&&G.phase=='flip'?'turn':''}" onclick="slap(${i})"><span>${p.name}・剩${p.deck.length}</span><b>${p.score}分</b><span class="slap">🖐 拍標記</span></div>`).join("");
+ $("scores").innerHTML=G.players.map((p,i)=>`<div class="pchip ${p.ai?'ai':''} ${i==G.turn&&G.phase=='flip'?'turn':''}" onclick="slap(${i})"><span>${p.name}・剩${p.deck.length}</span><b>${p.score}分</b><span class="slap">${p.ai?DIFF[p.diff].name+"AI":"🖐 拍標記"}</span></div>`).join("");
  $("piles").innerHTML=G.players.map((p,i)=>`<div class="pile"><span class="who">${p.name}</span>${p.pile.slice(-8).map(c=>`<div class="minicard" style="background:${cardColor(c)}">${c.id}</div>`).join("")}${p.pile.length>8?`<span class="more">…共${p.pile.length}張</span>`:""}${p.pile.length==0?'<span class="more">（尚無正面牌）</span>':""}</div>`).join("");
  const c=G.last;
  $("flipCard").innerHTML=c?`<div class="bigcard" style="border:4px solid ${cardColor(c)}"><span class="cid">${c.id}${c.type=="B"?"・"+DATA.themes[c.theme].name:""}</span><span class="ct">${c.text||c.title||""}</span></div>`
    :`<div class="bigcard back">🛡️</div>`;
  const cur=G.players[G.turn];
- $("flipBtn").disabled=G.phase!="flip";
- $("flipBtn").textContent=G.phase=="flip"?`${cur.name} 翻牌（剩 ${cur.deck.length} 張）`:"處理事件中…";
+ $("flipBtn").disabled=G.phase!="flip"||cur.ai;
+ $("flipBtn").className="btn"+(cur.ai&&G.phase=="flip"?" thinking":"");
+ $("flipBtn").textContent=G.phase=="flip"?(cur.ai?`🤖 ${cur.name} 思考中…`:`${cur.name} 翻牌（剩 ${cur.deck.length} 張）`):"處理事件中…";
+ if(G.phase=="flip"&&cur.ai&&!G.aiFlipPending){G.aiFlipPending=true;
+   aiLater(()=>{G.aiFlipPending=false;if(G.phase=="flip"&&G.players[G.turn].ai)flip();},800+Math.random()*500);}
 }
 function slap(i){
- if(G.phase=="trigger"){chooseAnswerer(i);return;}
+ if(G.players[i].ai)return;
+ if(G.phase=="trigger"){if(G.trigger.answerer==null)chooseAnswerer(i);return;}
  if(G.phase!="flip")return;
  G.players[i].score=Math.max(0,G.players[i].score-1);
  msg(`⚠️ ${G.players[i].name} 誤拍中央標記（尚無同主題三張），扣 1 分！`);render();
@@ -161,8 +214,13 @@ function checkTrigger(){
 }
 function startTrigger(t){
  G.phase="trigger";G.trigger={...t,tried:[],answerer:null};
- msg(`🚨 觸發搶答！同主題「${DATA.themes[t.theme].name}」三張 B 卡出現——誰先拍標記？點上方玩家名字！`);
+ msg(`🚨 觸發搶答！同主題「${DATA.themes[t.theme].name}」三張 B 卡出現——真人點自己名字搶拍，AI 也會依難度反應！`);
  render();
+ const tok=++G.slapToken;
+ G.players.forEach((p,i)=>{if(p.ai&&!G.trigger.tried.includes(i)){
+   const [lo,hi]=DIFF[p.diff].react;
+   aiLater(()=>{if(G.phase=="trigger"&&G.slapToken==tok&&G.trigger.answerer==null&&!G.trigger.tried.includes(i))chooseAnswerer(i);},lo+Math.random()*(hi-lo));
+ }});
 }
 function chooseAnswerer(i){
  if(G.trigger.tried.includes(i))return;
@@ -173,18 +231,19 @@ function chooseAnswerer(i){
  <p>${G.players[i].name} 取得優先回答權。哪一句是正確的安全觀念？</p>
  ${opts.map((o,j)=>`<button class="opt" onclick="answerTrigger(${j},this)" data-ok="${o.ok}">${o.t}</button>`).join("")}`);
  G.trigger.opts=opts;
+ if(G.players[i].ai)aiAnswerOpt(opts,G.players[i].diff,(j,el)=>answerTrigger(j,el));
 }
 function answerTrigger(j,el){
  const o=G.trigger.opts[j],i=G.trigger.answerer;
  document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(b.dataset.ok=="1")b.classList.add("good");});
  if(o.ok){el.classList.add("good");G.players[i].score++;
    collectTrigger();
-   sheetBtn(`✅ 答對！${G.players[i].name} 得 1 分並收取三張觸發卡。`,"繼續遊戲",afterEvent);
+   sheetBtn(`✅ 答對！${G.players[i].name} 得 1 分並收取三張觸發卡。`,"繼續遊戲",afterEvent,G.players[i].ai?1600:0);
  }else{el.classList.add("bad");G.trigger.tried.push(i);
    if(G.trigger.tried.length>=nPlayers){collectTrigger();
-     sheetBtn(`沒人答對，主持人說明：正確觀念是「${G.trigger.cards[0].c.text}」三張卡棄置。`,"繼續遊戲",afterEvent);
+     sheetBtn(`沒人答對，主持人說明：正確觀念是「${G.trigger.cards[0].c.text}」三張卡棄置。`,"繼續遊戲",afterEvent,G.players.every(p=>p.ai)?1800:0);
    }else{const nx=(i+1)%nPlayers;
-     sheetBtn(`❌ 答錯不扣分。換 ${G.players[nx].name} 回答（順時針）。`,"換下一位回答",()=>{closeSheet();chooseAnswerer(nx);});
+     sheetBtn(`❌ 答錯不扣分。換 ${G.players[nx].name} 回答（順時針）。`,"換下一位回答",()=>{closeSheet();chooseAnswerer(nx);},(G.players[i].ai||G.players[nx].ai)?1400:0);
    }}
  render();
 }
@@ -195,19 +254,25 @@ function scenarioCard(c){
  showSheet(`<h2>🟠 ${c.id} 情境挑戰（${G.players[G.turn].name} 回答）</h2><p>${c.q}</p>
  ${opts.map((o,j)=>`<button class="opt" onclick="answerS(${j},this)" data-ok="${o.ok}">${o.t}</button>`).join("")}`);
  G.cur={c,opts};
+ const tp=G.players[G.turn];
+ if(tp.ai)aiAnswerOpt(opts,tp.diff,(j,el)=>answerS(j,el));
 }
 function answerS(j,el){
  const o=G.cur.opts[j];
  document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(b.dataset.ok=="1")b.classList.add("good");});
  if(o.ok){el.classList.add("good");G.players[G.turn].score++;}
  else el.classList.add("bad");
- sheetBtn(`${o.ok?"✅ 符合安全原則，得 1 分！":"❌ 未得分。"}${G.cur.c.exp}`,"繼續遊戲",afterEvent);render();
+ sheetBtn(`${o.ok?"✅ 符合安全原則，得 1 分！":"❌ 未得分。"}${G.cur.c.exp}`,"繼續遊戲",afterEvent,G.players[G.turn].ai?1600:0);render();
 }
 function actionCard(c){
  G.phase="event";
  showSheet(`<h2>🟢 ${c.id} 安全行動：${c.title}</h2><p>${G.players[G.turn].name} 完成任務：${c.task}</p>
  <p>可選擇跳過或請主持人代為說明，不強迫揭露個人經驗。</p>
  <div class="row"><button class="btn" onclick="doneA(1)">完成 ＋1分</button><button class="btn btn2" style="color:#5b2140" onclick="doneA(0)">未完成 0分</button></div>`);
+ const tp=G.players[G.turn];
+ if(tp.ai){document.querySelectorAll("#sheet button").forEach(b=>b.disabled=true);
+   const p=document.createElement("p");p.className="thinking";p.textContent=`🤖 ${tp.name} 正在完成安全行動…`;$("sheet").appendChild(p);
+   aiLater(()=>doneA(Math.random()<[.7,.85,.95][tp.diff]?1:0),1300);}
 }
 function doneA(ok){document.querySelectorAll('#sheet button').forEach(b=>b.disabled=true);if(ok)G.players[G.turn].score++;closeSheet();msg(ok?`✅ ${G.players[G.turn].name} 完成安全行動，得 1 分！`:"未完成不倒扣，繼續遊戲。");afterEvent();}
 function xCard(c){
@@ -215,16 +280,19 @@ function xCard(c){
  if(c.id=="X04"){
    showSheet(`<h2>🔴 ${c.id} 雙人合作</h2><p>${c.task}</p><p>${G.players[flipper].name} 指定一位合作玩家：</p>
    <div class="toggle">${G.players.map((p,i)=>i==flipper?"":`<button onclick="x04(${i})">${p.name}</button>`).join("")}</div>`);
+   if(G.players[flipper].ai)aiLater(()=>{const others=G.players.map((p,i)=>i).filter(i=>i!=flipper);x04(others[Math.floor(Math.random()*others.length)]);},1000);
    return;
  }
  showSheet(`<h2>🔴 ${c.id} ${c.title}</h2><p>${c.task}</p><p>完成／正確的玩家點選自己（可多位各得 1 分）：</p>
  <div class="toggle" id="xTog">${G.players.map((p,i)=>`<button data-i="${i}" onclick="this.classList.toggle('sel')">${p.name}</button>`).join("")}</div>
  <button class="btn" onclick="doneX('${c.id}')">確認計分</button>`);
  G.cur={c};
+ G.players.forEach((p,i)=>{if(p.ai)aiLater(()=>{if(Math.random()<[.65,.8,.92][p.diff]){const b=document.querySelector(`#xTog button[data-i="${i}"]`);if(b&&!b.disabled)b.classList.add("sel");}},600+i*250);});
+ if(G.players[flipper].ai)aiLater(()=>{const b=[...document.querySelectorAll("#sheet .btn")].pop();if(b&&!b.disabled)doneX(c.id);},1900);
 }
 function doneX(){document.querySelectorAll('#sheet button').forEach(b=>b.disabled=true);
  document.querySelectorAll("#xTog button.sel").forEach(b=>G.players[+b.dataset.i].score++);
- sheetBtn(`📌 ${G.cur.c.exp}`,"繼續遊戲",afterEvent);render();
+ sheetBtn(`📌 ${G.cur.c.exp}`,"繼續遊戲",afterEvent,G.players[G.turn].ai?1600:0);render();
 }
 function x04(partner){
  const q=DATA.xq[Math.floor(Math.random()*DATA.xq.length)];
@@ -232,13 +300,15 @@ function x04(partner){
  G.cur={q,opts,partner};
  showSheet(`<h2>🔴 X04 雙人合作</h2><p>${G.players[G.turn].name} ＋ ${G.players[partner].name} 共同回答：${q.q}</p>
  ${opts.map((o,j)=>`<button class="opt" onclick="answerX04(${j},this)" data-ok="${o.ok}">${o.t}</button>`).join("")}`);
+ const tp=G.players[G.turn];
+ if(tp.ai)aiAnswerOpt(opts,tp.diff,(j,el)=>answerX04(j,el));
 }
 function answerX04(j,el){
  const o=G.cur.opts[j];
  document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(b.dataset.ok=="1")b.classList.add("good");});
  if(o.ok){el.classList.add("good");G.players[G.turn].score++;G.players[G.cur.partner].score++;}
  else el.classList.add("bad");
- sheetBtn(`${o.ok?"✅ 共同答對，兩人各得 1 分！":"❌ 未得分。"}${G.cur.q.exp}`,"繼續遊戲",afterEvent);render();
+ sheetBtn(`${o.ok?"✅ 共同答對，兩人各得 1 分！":"❌ 未得分。"}${G.cur.q.exp}`,"繼續遊戲",afterEvent,G.players[G.turn].ai?1600:0);render();
 }
 function afterEvent(){
  closeSheet();G.phase="flip";G.trigger=null;
@@ -263,20 +333,24 @@ function tieBreak(winners){
  showSheet(`<h2>🤝 平手加賽</h2><p>${winners.map(p=>p.name).join("、")} 同分。加賽情境題，依序回答，答對者獲勝；都答錯則共同獲勝。</p>
  <p><b>${winners[0].name}</b> 先回答：${q.q}</p>
  ${opts.map((o,j)=>`<button class="opt" onclick="answerTie(${j},this)" data-ok="${o.ok}">${o.t}</button>`).join("")}`);
+ if(winners[0].ai)aiAnswerOpt(opts,winners[0].diff,(j,el)=>answerTie(j,el));
 }
 function answerTie(j,el){
  const o=G.cur.opts[j],w=G.cur.winners[G.cur.idx];
- if(o.ok){w.score++;sheetBtn(`✅ ${w.name} 加賽答對，獲勝！`,"看結果",()=>{closeSheet();endGame();});return;}
+ if(o.ok){w.score++;sheetBtn(`✅ ${w.name} 加賽答對，獲勝！`,"看結果",()=>{closeSheet();endGame();},w.ai?1400:0);return;}
  el.classList.add("bad");el.disabled=true;G.cur.idx++;
- if(G.cur.idx>=G.cur.winners.length){sheetBtn("加賽無人答對，共同獲勝！","看結果",()=>{closeSheet();endGame();});}
+ if(G.cur.idx>=G.cur.winners.length){sheetBtn("加賽無人答對，共同獲勝！","看結果",()=>{closeSheet();endGame();},G.cur.winners.every(p=>p.ai)?1400:0);}
  else sheetBtn(`❌ 換 ${G.cur.winners[G.cur.idx].name} 回答同一題。`,"換下一位",()=>{closeSheet();
    const q=G.cur.q,opts=G.cur.opts;
    showSheet(`<h2>🤝 平手加賽</h2><p><b>${G.cur.winners[G.cur.idx].name}</b> 回答：${q.q}</p>
-   ${opts.map((o2,j2)=>`<button class="opt" onclick="answerTie(${j2},this)" data-ok="${o2.ok}">${o2.t}</button>`).join("")}`);});
+   ${opts.map((o2,j2)=>`<button class="opt" onclick="answerTie(${j2},this)" data-ok="${o2.ok}">${o2.t}</button>`).join("")}`);
+   const nw=G.cur.winners[G.cur.idx];
+   if(nw.ai)aiAnswerOpt(opts,nw.diff,(j,el)=>answerTie(j,el));},w.ai?1200:0);
 }
 function showSheet(h){$("sheet").innerHTML=h;$("modal").classList.add("on");}
-function sheetBtn(text,label,fn){const s=$("sheet");const p=document.createElement("p");p.innerHTML=text;s.appendChild(p);
- const b=document.createElement("button");b.className="btn";b.textContent=label;b.onclick=()=>{b.disabled=true;fn();};s.appendChild(b);}
+function sheetBtn(text,label,fn,autoMs){const s=$("sheet");const p=document.createElement("p");p.innerHTML=text;s.appendChild(p);
+ const b=document.createElement("button");b.className="btn";b.textContent=label;b.onclick=()=>{if(b.disabled)return;b.disabled=true;fn();};s.appendChild(b);
+ if(autoMs)aiLater(()=>{if(b.isConnected&&!b.disabled)b.click();},autoMs);}
 function closeSheet(){$("modal").classList.remove("on");}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
