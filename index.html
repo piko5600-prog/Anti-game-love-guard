@@ -68,6 +68,19 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 .row .btn{padding:9px 2px;font-size:13px}
 @media(max-height:760px){h1{font-size:22px}.bigcard{min-height:78px;width:132px}.btn{padding:9px}}
 @media(max-height:680px){#app{gap:4px;padding-top:6px}.screen{gap:4px}h1{font-size:20px}.sub{font-size:11.5px}.srow{margin-top:3px}.srow button,.srow select{padding:4px 2px}.num button{width:38px;height:38px}.card{padding:6px 9px}details{font-size:12px}}
+
+#buzzOverlay{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(20,4,32,.45);padding:16px}
+#buzzOverlay.on{display:flex}
+#buzzBox{width:100%;max-width:420px;text-align:center}
+#buzzTitle{font-size:20px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.6);margin-bottom:4px}
+#buzzSub{font-size:13px;font-weight:700;margin-bottom:8px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#buzzBarWrap{height:10px;border-radius:999px;background:rgba(255,255,255,.35);overflow:hidden;margin:0 auto 12px;max-width:340px}
+#buzzBar{height:100%;width:100%;background:#ffd166;border-radius:999px}
+.buzzBtn{display:block;width:100%;border:5px solid #fff;border-radius:999px;padding:26px 10px;margin:8px 0;font-size:30px;font-weight:900;cursor:pointer;color:#5b2140;background:radial-gradient(circle at 50% 35%,#ffe9a8,#ffd166 55%,#ff9f1c);box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 6px rgba(255,209,102,.45);animation:buzzFlash .45s infinite alternate}
+.buzzBtn:active{transform:scale(.96)}
+.buzzBtn small{display:block;font-size:14px;font-weight:800}
+@keyframes buzzFlash{from{filter:brightness(1);box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 4px rgba(255,209,102,.35)}to{filter:brightness(1.22);box-shadow:0 10px 34px rgba(0,0,0,.55),0 0 0 12px rgba(255,209,102,.65)}}
+@media(max-height:680px){.buzzBtn{padding:18px 8px;font-size:25px}#buzzTitle{font-size:17px}}
 </style></head><body><div id="app">
 
 <section id="home" class="screen on">
@@ -86,7 +99,7 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
  </div>
  <button class="btn" onclick="startGame()">開始遊戲 ▶</button>
  <div class="card"><details><summary>📖 怎麼玩（設計書規則）</summary>
- <p>80 張卡洗勻平均分配（剩餘牌放一旁）。玩家輪流翻自己牌堆一張放正面牌堆；所有正面牌堆合計出現<b>同主題 B 卡三張</b>即觸發搶答——最先拍中央標記者優先回答，答對得 1 分並收三張卡；答錯換下一位，沒人答對主持人說明後棄置。沒觸發卻誤拍標記扣 1 分（最低 0 分）。</p>
+ <p>80 張卡洗勻平均分配（剩餘牌放一旁）。玩家輪流翻自己牌堆一張放正面牌堆；所有正面牌堆合計出現<b>同主題 B 卡三張</b>即觸發搶答——畫面中央跳出大搶答鈕，真人有 1.5 秒優先時間，先按大鈕（或拍自己名字）者優先回答，AI 之後才會搶拍，答對得 1 分並收三張卡；答錯換下一位，沒人答對主持人說明後棄置。沒觸發卻誤拍標記扣 1 分（最低 0 分）。</p>
  <p><b>S 情境挑戰</b>翻牌者回答情境題，安全原則得 1 分；<b>A 安全行動</b>完成任務得 1 分；<b>X 特殊反應</b>依卡面全員或雙人合作得分。牌堆翻完且事件處理完結束，最高分獲勝，平手加賽情境題。</p></details></div>
  <div class="card"><details><summary>🛡️ 主持安全原則</summary>
  <p>不強迫揭露受暴經驗、不責怪不追問、尊重拒答（可跳過或請主持人說明）、停止手勢空中示範不碰觸。113 保護諮詢、110 緊急危險。</p></details></div>
@@ -116,6 +129,13 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
  <button class="btn" onclick="location.reload()">再玩一局</button>
 </section>
 </div>
+
+<div id="buzzOverlay"><div id="buzzBox">
+ <div id="buzzTitle">🚨 搶答！</div>
+ <div id="buzzSub"></div>
+ <div id="buzzBarWrap"><div id="buzzBar"></div></div>
+ <div id="buzzBtns"></div>
+</div></div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 
@@ -240,18 +260,64 @@ function checkTrigger(){
    if(found.length>=3)return{theme:t,cards:found.slice(0,3)};}
  return null;
 }
+const BUZZ_PRIORITY_MS=1500;
+let buzzTimer=null,buzzGen=0;
+function buzzBeep(){try{
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ const ctx=buzzBeep.ctx||(buzzBeep.ctx=new AC());
+ if(ctx.state=="suspended")ctx.resume();
+ [880,1175,880].forEach((f,k)=>{const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.18,ctx.currentTime+k*.16);
+  g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+k*.16+.15);
+  o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+k*.16);o.stop(ctx.currentTime+k*.16+.16);});
+}catch(e){}}
+function showBuzz(t){
+ const humans=G.players.map((p,i)=>i).filter(i=>!G.players[i].ai);
+ $("buzzTitle").textContent=`🚨 搶答！「${DATA.themes[t.theme].name}」三張！`;
+ $("buzzBtns").innerHTML=humans.map(i=>`<button class="buzzBtn" onclick="buzzTap(${i})">🖐 搶答！<small>${G.players[i].name} 按這裡</small></button>`).join("");
+ $("buzzOverlay").classList.add("on");
+ buzzBeep();
+ const gen=++buzzGen;let remain=BUZZ_PRIORITY_MS;const bar=$("buzzBar");
+ bar.style.width="100%";
+ $("buzzSub").textContent="⭐ 真人優先中…快按大鈕！（AI 還不能搶）";
+ clearInterval(buzzTimer);
+ buzzTimer=setInterval(()=>{
+   if(gen!==buzzGen||G.phase!="trigger"||G.trigger.answerer!=null){clearInterval(buzzTimer);return;}
+   if(aiPaused)return;
+   remain-=50;
+   bar.style.width=Math.max(0,remain/BUZZ_PRIORITY_MS*100)+"%";
+   if(remain<=0){clearInterval(buzzTimer);bar.style.width="0%";
+     $("buzzSub").textContent="🤖 AI 開始搶拍了，快按！";}
+ },50);
+}
+function hideBuzz(){buzzGen++;clearInterval(buzzTimer);$("buzzOverlay").classList.remove("on");}
+function buzzTap(i){
+ if(!G||G.phase!="trigger"||G.trigger.answerer!=null)return;
+ if(G.players[i].ai||G.trigger.tried.includes(i))return;
+ chooseAnswerer(i);
+}
 function startTrigger(t){
  G.phase="trigger";G.trigger={...t,tried:[],answerer:null};
- msg(`🚨 觸發搶答！同主題「${DATA.themes[t.theme].name}」三張 B 卡出現——真人點自己名字搶拍，AI 也會依難度反應！`);
+ msg(`🚨 觸發搶答！同主題「${DATA.themes[t.theme].name}」三張 B 卡出現——真人優先 1.5 秒，快按中央大搶答鈕！`);
  render();
+ showBuzz(t);
  const tok=++G.slapToken;
  G.players.forEach((p,i)=>{if(p.ai&&!G.trigger.tried.includes(i)){
    const [lo,hi]=DIFF[p.diff].react;
-   aiLater(()=>{if(G.phase=="trigger"&&G.slapToken==tok&&G.trigger.answerer==null&&!G.trigger.tried.includes(i))chooseAnswerer(i);},lo+Math.random()*(hi-lo));
+   // 真人優先窗：1.5 秒真實時間（不受速度倍率影響、暫停時凍結）結束後，AI 反應時間才起算
+   let wait=BUZZ_PRIORITY_MS;
+   const iv=setInterval(()=>{
+     if(G.phase!="trigger"||G.slapToken!=tok||G.trigger.answerer!=null){clearInterval(iv);return;}
+     if(aiPaused)return;
+     wait-=50;
+     if(wait<=0){clearInterval(iv);
+       aiLater(()=>{if(G.phase=="trigger"&&G.slapToken==tok&&G.trigger.answerer==null&&!G.trigger.tried.includes(i))chooseAnswerer(i);},lo+Math.random()*(hi-lo));}
+   },50);
  }});
 }
 function chooseAnswerer(i){
  if(G.trigger.tried.includes(i))return;
+ hideBuzz();
  G.trigger.answerer=i;
  const t=G.trigger.theme,correct=G.trigger.cards[0].c.text;
  const opts=shuffle([{t:correct,ok:1},...shuffle(DATA.themes[t].wrong).slice(0,2).map(x=>({t:x,ok:0}))]);
@@ -339,14 +405,14 @@ function answerX04(j,el){
  sheetBtn(`${o.ok?"✅ 共同答對，兩人各得 1 分！":"❌ 未得分。"}${G.cur.q.exp}`,"繼續遊戲",afterEvent,G.players[G.turn].ai?1600:0);render();
 }
 function afterEvent(){
- closeSheet();G.phase="flip";G.trigger=null;
+ hideBuzz();closeSheet();G.phase="flip";G.trigger=null;
  const t=checkTrigger();
  if(t){startTrigger(t);return;}
  if(!nextTurn())return endGame();
  msg(`輪到 ${G.players[G.turn].name} 翻牌。`);render();
 }
 function endGame(){
- clearInterval(timer);
+ hideBuzz();clearInterval(timer);
  const max=Math.max(...G.players.map(p=>p.score));
  const winners=G.players.filter(p=>p.score==max);
  if(winners.length>1&&!G.tieDone){G.tieDone=true;return tieBreak(winners);}
