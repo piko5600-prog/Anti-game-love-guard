@@ -81,6 +81,11 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 .buzzBtn small{display:block;font-size:14px;font-weight:800}
 @keyframes buzzFlash{from{filter:brightness(1);box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 4px rgba(255,209,102,.35)}to{filter:brightness(1.22);box-shadow:0 10px 34px rgba(0,0,0,.55),0 0 0 12px rgba(255,209,102,.65)}}
 @media(max-height:680px){.buzzBtn{padding:18px 8px;font-size:25px}#buzzTitle{font-size:17px}}
+#buzzOverlay{overflow-y:auto}
+#buzzPause{position:absolute;top:12px;right:12px;border:2px solid #fff;border-radius:999px;background:rgba(20,4,32,.55);color:#fff;font-size:14px;font-weight:800;padding:8px 14px;cursor:pointer}
+#buzzBtns[data-n="4"] .buzzBtn{padding:15px 8px;margin:6px 0;font-size:24px}
+#buzzBtns[data-n="5"] .buzzBtn,#buzzBtns[data-n="6"] .buzzBtn{padding:9px 8px;margin:5px 0;font-size:20px;border-width:4px}
+#buzzBtns[data-n="5"] .buzzBtn small,#buzzBtns[data-n="6"] .buzzBtn small{font-size:12px}
 </style></head><body><div id="app">
 
 <section id="home" class="screen on">
@@ -99,7 +104,7 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
  </div>
  <button class="btn" onclick="startGame()">開始遊戲 ▶</button>
  <div class="card"><details><summary>📖 怎麼玩（設計書規則）</summary>
- <p>80 張卡洗勻平均分配（剩餘牌放一旁）。玩家輪流翻自己牌堆一張放正面牌堆；所有正面牌堆合計出現<b>同主題 B 卡三張</b>即觸發搶答——畫面中央跳出大搶答鈕，真人有 1.5 秒優先時間，先按大鈕（或拍自己名字）者優先回答，AI 之後才會搶拍，答對得 1 分並收三張卡；答錯換下一位，沒人答對主持人說明後棄置。沒觸發卻誤拍標記扣 1 分（最低 0 分）。</p>
+ <p>80 張卡洗勻平均分配（剩餘牌放一旁）。玩家輪流翻自己牌堆一張放正面牌堆；所有正面牌堆合計出現<b>同主題 B 卡三張</b>即觸發搶答——畫面中央跳出大搶答鈕，真人有 1.5 秒優先時間，先按大鈕者優先回答，AI 之後才會搶拍，答對得 1 分並收三張卡；答錯換下一位，沒人答對主持人說明後棄置。沒觸發卻誤拍標記扣 1 分（最低 0 分）。</p>
  <p><b>S 情境挑戰</b>翻牌者回答情境題，安全原則得 1 分；<b>A 安全行動</b>完成任務得 1 分；<b>X 特殊反應</b>依卡面全員或雙人合作得分。牌堆翻完且事件處理完結束，最高分獲勝，平手加賽情境題。</p></details></div>
  <div class="card"><details><summary>🛡️ 主持安全原則</summary>
  <p>不強迫揭露受暴經驗、不責怪不追問、尊重拒答（可跳過或請主持人說明）、停止手勢空中示範不碰觸。113 保護諮詢、110 緊急危險。</p></details></div>
@@ -130,7 +135,7 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 </section>
 </div>
 
-<div id="buzzOverlay"><div id="buzzBox">
+<div id="buzzOverlay"><button id="buzzPause" onclick="togglePause()">⏸ 暫停</button><div id="buzzBox">
  <div id="buzzTitle">🚨 搶答！</div>
  <div id="buzzSub"></div>
  <div id="buzzBarWrap"><div id="buzzBar"></div></div>
@@ -158,7 +163,7 @@ function setRole(i,ai){
  if(ai&&setup.slice(0,nPlayers).filter((x,j)=>j!=i&&!x.ai).length==0){alert("至少要保留 1 位真人玩家！");return;}
  setup[i].ai=!!ai;renderSetup();
 }
-function togglePause(){aiPaused=!aiPaused;$("pauseBtn").textContent=aiPaused?"▶ 繼續":"⏸ 暫停";}
+function togglePause(){aiPaused=!aiPaused;const t=aiPaused?"▶ 繼續":"⏸ 暫停";$("pauseBtn").textContent=t;$("buzzPause").textContent=t;}
 function toggleSpeed(){aiSpeedVal=aiSpeedVal>=4?1:aiSpeedVal*2;$("speedBtn").textContent="⏩ 速度×"+aiSpeedVal;}
 function aiLater(fn,ms){
  const gen=G?G.gen:0;let remain=ms;
@@ -207,7 +212,7 @@ function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Ma
 function startGame(){
  const deck=shuffle(DATA.cards),per=Math.floor(80/nPlayers);
  G={players:Array.from({length:nPlayers},(_,i)=>({name:setup[i].ai?`🤖AI${i+1}`:`🧑玩家${i+1}`,ai:setup[i].ai,diff:setup[i].diff,score:0,deck:deck.slice(i*per,(i+1)*per),pile:[]})),turn:0,phase:"flip",trigger:null,last:null,gen:(G?G.gen+1:1),aiFlipPending:false,slapToken:0};
- aiPaused=false;$("pauseBtn").textContent="⏸ 暫停";
+ aiPaused=false;$("pauseBtn").textContent="⏸ 暫停";$("buzzPause").textContent="⏸ 暫停";
  $("home").classList.remove("on");$("game").classList.add("on");
  sec=0;clearInterval(timer);timer=setInterval(()=>{if(aiPaused)return;sec++;$("timerBtn").textContent="⏱ "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");},1000);
  msg(`${G.players[0].name} 先翻牌！留意同主題三張 B 卡觸發搶答。`);render();
@@ -274,7 +279,7 @@ function buzzBeep(){try{
 function showBuzz(t){
  const humans=G.players.map((p,i)=>i).filter(i=>!G.players[i].ai);
  $("buzzTitle").textContent=`🚨 搶答！「${DATA.themes[t.theme].name}」三張！`;
- $("buzzBtns").innerHTML=humans.map(i=>`<button class="buzzBtn" onclick="buzzTap(${i})">🖐 搶答！<small>${G.players[i].name} 按這裡</small></button>`).join("");
+ $("buzzBtns").dataset.n=humans.length;$("buzzBtns").innerHTML=humans.map(i=>`<button class="buzzBtn" onclick="buzzTap(${i})">🖐 搶答！<small>${G.players[i].name} 按這裡</small></button>`).join("");
  $("buzzOverlay").classList.add("on");
  buzzBeep();
  const gen=++buzzGen;let remain=BUZZ_PRIORITY_MS;const bar=$("buzzBar");
