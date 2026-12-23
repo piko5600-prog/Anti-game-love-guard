@@ -67,6 +67,7 @@ summary{font-weight:700;cursor:pointer;font-size:13.5px}
 .thinking{animation:pulse .8s infinite}
 .row .btn{padding:9px 2px;font-size:13px}
 @media(max-height:760px){h1{font-size:22px}.bigcard{min-height:78px;width:132px}.btn{padding:9px}}
+@media(max-height:680px){#app{gap:4px;padding-top:6px}.screen{gap:4px}h1{font-size:20px}.sub{font-size:11.5px}.srow{margin-top:3px}.srow button,.srow select{padding:4px 2px}.num button{width:38px;height:38px}.card{padding:6px 9px}details{font-size:12px}}
 </style></head><body><div id="app">
 
 <section id="home" class="screen on">
@@ -154,8 +155,8 @@ function aiPick(opts,diff){
  const wrong=opts.map((o,j)=>j).filter(j=>j!=okIdx);
  return wrong[Math.floor(Math.random()*wrong.length)];
 }
-function aiAnswerOpt(opts,diff,fn){
- aiLater(()=>{const j=aiPick(opts,diff);const el=document.querySelectorAll(".opt")[j];if(el&&!el.disabled)fn(j,el);},700+Math.random()*600);
+function aiAnswerOpt(opts,diff,fn){const els=[...document.querySelectorAll(".opt")];
+ aiLater(()=>{const j=aiPick(opts,diff);const el=els[j];if(el&&el.isConnected&&!el.disabled)fn(j,el);},700+Math.random()*600);
 }
 const PALETTE=[
  {hex:"#ff2f92",hi:"#ff5ca8",dark:"#a3004f",ink:"#fff"},
@@ -180,7 +181,7 @@ $("themeBar").innerHTML=legendHtml;
 $("gameThemes").innerHTML=DATA.themes.map((t,i)=>{const st=PALETTE[i];return `<div class="theme" style="background:${st.hex};border-color:${st.dark};color:${st.ink}">●${t.name.replace("權","").replace("與","")}</div>`;}).join("")
  +[["S情境",TYPE_STYLE.S],["A行動",TYPE_STYLE.A],["X特殊",TYPE_STYLE.X]].map(([lb,st])=>`<div class="theme" style="background:${st.hex};border-color:${st.dark};color:${st.ink}">●${lb}</div>`).join("");
 $("numPick").innerHTML=[2,3,4,5,6].map(n=>`<button data-n="${n}" class="${n==4?'sel':''}" onclick="pickN(${n},this)">${n}人</button>`).join("");
-function pickN(n,el){nPlayers=n;document.querySelectorAll("#numPick button").forEach(b=>b.classList.toggle("sel",+b.dataset.n==n));renderSetup();}
+function pickN(n,el){nPlayers=n;if(setup.slice(0,n).every(x=>x.ai))setup[0].ai=false;document.querySelectorAll("#numPick button").forEach(b=>b.classList.toggle("sel",+b.dataset.n==n));renderSetup();}
 renderSetup();
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function startGame(){
@@ -188,7 +189,7 @@ function startGame(){
  G={players:Array.from({length:nPlayers},(_,i)=>({name:setup[i].ai?`🤖AI${i+1}`:`🧑玩家${i+1}`,ai:setup[i].ai,diff:setup[i].diff,score:0,deck:deck.slice(i*per,(i+1)*per),pile:[]})),turn:0,phase:"flip",trigger:null,last:null,gen:(G?G.gen+1:1),aiFlipPending:false,slapToken:0};
  aiPaused=false;$("pauseBtn").textContent="⏸ 暫停";
  $("home").classList.remove("on");$("game").classList.add("on");
- sec=0;clearInterval(timer);timer=setInterval(()=>{sec++;$("timerBtn").textContent="⏱ "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");},1000);
+ sec=0;clearInterval(timer);timer=setInterval(()=>{if(aiPaused)return;sec++;$("timerBtn").textContent="⏱ "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");},1000);
  msg(`${G.players[0].name} 先翻牌！留意同主題三張 B 卡觸發搶答。`);render();
 }
 function msg(t){$("msg").textContent=t;}
@@ -214,8 +215,10 @@ function slap(i){
  msg(`⚠️ ${G.players[i].name} 誤拍中央標記（尚無同主題三張），扣 1 分！`);render();
 }
 function nextTurn(){for(let k=1;k<=nPlayers;k++){const i=(G.turn+k)%nPlayers;if(G.players[i].deck.length){G.turn=i;return true;}}return false;}
+let lastFlipAt=0;
 function flip(){
  if(G.phase!="flip")return;
+ const nowMs=Date.now();if(nowMs-lastFlipAt<300)return;lastFlipAt=nowMs;
  const p=G.players[G.turn];
  if(!p.deck.length){if(!nextTurn())return endGame();render();return;}
  const c=p.deck.pop();G.last=c;
@@ -301,7 +304,7 @@ function actionCard(c){
 }
 function doneA(ok){document.querySelectorAll('#sheet button').forEach(b=>b.disabled=true);if(ok)G.players[G.turn].score++;closeSheet();msg(ok?`✅ ${G.players[G.turn].name} 完成安全行動，得 1 分！`:"未完成不倒扣，繼續遊戲。");afterEvent();}
 function xCard(c){
- G.phase="event";const flipper=G.turn;
+ G.phase="event";const flipper=G.turn;G.xDone=false;G.x04Picked=false;
  if(c.id=="X04"){
    showSheet(`<h2>${tagHtml(c)} ${c.id} 雙人合作</h2><p>${c.task}</p><p>${G.players[flipper].name} 指定一位合作玩家：</p>
    <div class="toggle">${G.players.map((p,i)=>i==flipper?"":`<button onclick="x04(${i})">${p.name}</button>`).join("")}</div>`);
@@ -313,13 +316,13 @@ function xCard(c){
  <button class="btn" onclick="doneX('${c.id}')">確認計分</button>`);
  G.cur={c};
  G.players.forEach((p,i)=>{if(p.ai)aiLater(()=>{if(Math.random()<[.65,.8,.92][p.diff]){const b=document.querySelector(`#xTog button[data-i="${i}"]`);if(b&&!b.disabled)b.classList.add("sel");}},600+i*250);});
- if(G.players[flipper].ai)aiLater(()=>{const b=[...document.querySelectorAll("#sheet .btn")].pop();if(b&&!b.disabled)doneX(c.id);},1900);
+ if(G.players[flipper].ai){const confirmBtn=[...document.querySelectorAll("#sheet .btn")].pop();aiLater(()=>{if(confirmBtn&&confirmBtn.isConnected&&!confirmBtn.disabled&&!G.xDone)doneX(c.id);},1900);}
 }
-function doneX(){document.querySelectorAll('#sheet button').forEach(b=>b.disabled=true);
+function doneX(){if(G.xDone)return;G.xDone=true;document.querySelectorAll('#sheet button').forEach(b=>b.disabled=true);
  document.querySelectorAll("#xTog button.sel").forEach(b=>G.players[+b.dataset.i].score++);
  sheetBtn(`📌 ${G.cur.c.exp}`,"繼續遊戲",afterEvent,G.players[G.turn].ai?1600:0);render();
 }
-function x04(partner){
+function x04(partner){if(G.x04Picked)return;G.x04Picked=true;
  const q=DATA.xq[Math.floor(Math.random()*DATA.xq.length)];
  const opts=shuffle(q.opts.map((t,j)=>({t,ok:j==0?1:0})));
  G.cur={q,opts,partner};
@@ -361,6 +364,7 @@ function tieBreak(winners){
  if(winners[0].ai)aiAnswerOpt(opts,winners[0].diff,(j,el)=>answerTie(j,el));
 }
 function answerTie(j,el){
+ document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
  const o=G.cur.opts[j],w=G.cur.winners[G.cur.idx];
  if(o.ok){w.score++;sheetBtn(`✅ ${w.name} 加賽答對，獲勝！`,"看結果",()=>{closeSheet();endGame();},w.ai?1400:0);return;}
  el.classList.add("bad");el.disabled=true;G.cur.idx++;

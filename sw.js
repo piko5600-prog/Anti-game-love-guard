@@ -1,5 +1,5 @@
 // 愛的守護牌｜防暴宣導撲克牌遊戲 — 離線快取
-const CACHE_NAME = 'love-guard-v3';
+const CACHE_NAME = 'love-guard-v4';
 const NAV_TIMEOUT_MS = 2500;
 const NAV_NOCACHE_TIMEOUT_MS = 20000;
 const FALLBACK_HTML = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>fallback</title></head>'
